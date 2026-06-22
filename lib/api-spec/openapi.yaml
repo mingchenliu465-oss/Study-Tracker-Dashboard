@@ -1,15 +1,22 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Study Planner API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tasks
+    description: Daily task operations
+  - name: subjects
+    description: Subject operations
+  - name: sessions
+    description: Study session operations
+  - name: stats
+    description: Progress and stats operations
 paths:
   /healthz:
     get:
@@ -24,6 +31,323 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List tasks
+      description: Returns all tasks optionally filtered by date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by date (YYYY-MM-DD)
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+          description: Filter by subject
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get a task by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tasks/{id}/complete:
+    patch:
+      operationId: toggleTaskComplete
+      tags: [tasks]
+      summary: Toggle task completion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskToggle"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: List all subjects
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create a subject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectInput"
+      responses:
+        "201":
+          description: Created subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /subjects/{id}:
+    patch:
+      operationId: updateSubject
+      tags: [subjects]
+      summary: Update a subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectUpdate"
+      responses:
+        "200":
+          description: Updated subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+    delete:
+      operationId: deleteSubject
+      tags: [subjects]
+      summary: Delete a subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List study sessions
+      parameters:
+        - name: subject_id
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+          description: Filter by subject
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+          description: Limit results
+      responses:
+        "200":
+          description: List of study sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudySession"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Record a completed study session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudySessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySession"
+
+  /sessions/{id}:
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a study session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /stats/overview:
+    get:
+      operationId: getStatsOverview
+      tags: [stats]
+      summary: Get overall progress statistics
+      responses:
+        "200":
+          description: Overview stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsOverview"
+
+  /stats/subjects:
+    get:
+      operationId: getSubjectStats
+      tags: [stats]
+      summary: Get per-subject study statistics
+      responses:
+        "200":
+          description: Subject stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectStat"
+
+  /stats/daily:
+    get:
+      operationId: getDailyStats
+      tags: [stats]
+      summary: Get daily study time for the past 7 days
+      responses:
+        "200":
+          description: Daily stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStat"
+
+  /stats/today:
+    get:
+      operationId: getTodayStats
+      tags: [stats]
+      summary: Get today's task completion and study summary
+      responses:
+        "200":
+          description: Today's stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +358,193 @@ components:
       required:
         - status
 
+    Task:
+      type: object
+      required: [id, title, date, completed, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        date:
+          type: string
+          description: YYYY-MM-DD
+        completed:
+          type: boolean
+        priority:
+          type: string
+          enum: [low, medium, high]
+        subjectId:
+          type: ["integer", "null"]
+        subjectName:
+          type: ["string", "null"]
+        subjectColor:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    TaskInput:
+      type: object
+      required: [title, date]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        date:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high]
+        subjectId:
+          type: ["integer", "null"]
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: ["string", "null"]
+        date:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high]
+        subjectId:
+          type: ["integer", "null"]
+
+    TaskToggle:
+      type: object
+      required: [completed]
+      properties:
+        completed:
+          type: boolean
+
+    Subject:
+      type: object
+      required: [id, name, color, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        createdAt:
+          type: string
+
+    SubjectInput:
+      type: object
+      required: [name, color]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    SubjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        color:
+          type: string
+
+    StudySession:
+      type: object
+      required: [id, durationMinutes, startedAt, createdAt]
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: ["integer", "null"]
+        subjectName:
+          type: ["string", "null"]
+        subjectColor:
+          type: ["string", "null"]
+        durationMinutes:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        startedAt:
+          type: string
+        createdAt:
+          type: string
+
+    StudySessionInput:
+      type: object
+      required: [durationMinutes, startedAt]
+      properties:
+        subjectId:
+          type: ["integer", "null"]
+        durationMinutes:
+          type: integer
+          minimum: 1
+        notes:
+          type: string
+        startedAt:
+          type: string
+
+    StatsOverview:
+      type: object
+      required: [totalStudyMinutes, totalSessions, totalTasksCompleted, totalTasksPending, currentStreak]
+      properties:
+        totalStudyMinutes:
+          type: integer
+        totalSessions:
+          type: integer
+        totalTasksCompleted:
+          type: integer
+        totalTasksPending:
+          type: integer
+        currentStreak:
+          type: integer
+          description: Days in a row with at least one study session
+
+    SubjectStat:
+      type: object
+      required: [subjectId, subjectName, subjectColor, totalMinutes, sessionCount, tasksCompleted]
+      properties:
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        subjectColor:
+          type: string
+        totalMinutes:
+          type: integer
+        sessionCount:
+          type: integer
+        tasksCompleted:
+          type: integer
+
+    DailyStat:
+      type: object
+      required: [date, totalMinutes, sessionCount]
+      properties:
+        date:
+          type: string
+        totalMinutes:
+          type: integer
+        sessionCount:
+          type: integer
+
+    TodayStats:
+      type: object
+      required: [tasksTotal, tasksCompleted, studyMinutesToday, sessionsToday]
+      properties:
+        tasksTotal:
+          type: integer
+        tasksCompleted:
+          type: integer
+        studyMinutesToday:
+          type: integer
+        sessionsToday:
+          type: integer
