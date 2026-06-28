@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { zhCN } from "date-fns/locale";
 import { Flame, Clock, CheckSquare, BookOpen, TrendingUp } from "lucide-react";
 import {
   BarChart,
@@ -13,7 +14,6 @@ import {
 import { Layout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Progress as ProgressBar } from "@/components/ui/progress";
 
 import {
   useGetStatsOverview,
@@ -85,49 +85,49 @@ export default function Progress() {
     <Layout>
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <header>
-          <h1 className="text-3xl font-medium tracking-tight mb-1">Progress</h1>
-          <p className="text-muted-foreground">Track your learning journey and celebrate what you have accomplished.</p>
+          <h1 className="text-3xl font-medium tracking-tight mb-1">学习进度</h1>
+          <p className="text-muted-foreground">追踪你的学习旅程，看见每一点进步。</p>
         </header>
 
-        {/* Overview Stats */}
+        {/* 总览统计 */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             icon={Clock}
-            label="Total Study Time"
+            label="总专注时长"
             value={formatMinutesToHoursAndMinutes(overview?.totalStudyMinutes ?? 0)}
-            sub={`${overview?.totalSessions ?? 0} sessions`}
+            sub={`共 ${overview?.totalSessions ?? 0} 次`}
             loading={loadingOverview}
           />
           <StatCard
             icon={Flame}
-            label="Current Streak"
-            value={`${overview?.currentStreak ?? 0} day${(overview?.currentStreak ?? 0) !== 1 ? "s" : ""}`}
-            sub="consecutive study days"
+            label="当前连续天数"
+            value={`${overview?.currentStreak ?? 0} 天`}
+            sub="连续学习打卡"
             accent="#f97316"
             loading={loadingOverview}
           />
           <StatCard
             icon={CheckSquare}
-            label="Tasks Completed"
+            label="已完成任务"
             value={overview?.totalTasksCompleted ?? 0}
-            sub={`${overview?.totalTasksPending ?? 0} pending`}
+            sub={`待完成 ${overview?.totalTasksPending ?? 0}`}
             accent="#22c55e"
             loading={loadingOverview}
           />
           <StatCard
             icon={TrendingUp}
-            label="Completion Rate"
+            label="任务完成率"
             value={`${completionRate}%`}
-            sub={`${totalTasksDone} of ${totalTasks} total`}
+            sub={`${totalTasksDone} / ${totalTasks} 项`}
             accent="#8b5cf6"
             loading={loadingOverview}
           />
         </div>
 
-        {/* Daily Chart */}
+        {/* 近7天图表 */}
         <Card className="shadow-sm">
           <CardHeader>
-            <CardTitle className="text-base font-medium">Study Time — Last 7 Days</CardTitle>
+            <CardTitle className="text-base font-medium">近 7 天专注时长</CardTitle>
           </CardHeader>
           <CardContent>
             {loadingDaily ? (
@@ -135,7 +135,7 @@ export default function Progress() {
             ) : dailyStats?.every(d => d.totalMinutes === 0) ? (
               <div className="h-48 flex flex-col items-center justify-center text-muted-foreground text-sm gap-2">
                 <BookOpen className="h-8 w-8 opacity-20" />
-                <p>No study sessions yet. Start your first session!</p>
+                <p>还没有学习记录，去开启第一次专注吧！</p>
               </div>
             ) : (
               <div className="h-52">
@@ -143,7 +143,7 @@ export default function Progress() {
                   <BarChart data={dailyStats} barSize={32}>
                     <XAxis
                       dataKey="date"
-                      tickFormatter={d => format(new Date(d + "T12:00:00"), "EEE")}
+                      tickFormatter={d => format(new Date(d + "T12:00:00"), "EEE", { locale: zhCN })}
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
@@ -156,8 +156,8 @@ export default function Progress() {
                       width={36}
                     />
                     <Tooltip
-                      formatter={(v: number) => [formatMinutesToHoursAndMinutes(v), "Study time"]}
-                      labelFormatter={d => format(new Date(d + "T12:00:00"), "EEEE, MMM d")}
+                      formatter={(v: number) => [formatMinutesToHoursAndMinutes(v), "专注时长"]}
+                      labelFormatter={d => format(new Date(d + "T12:00:00"), "M月d日 EEEE", { locale: zhCN })}
                       contentStyle={{
                         borderRadius: "0.5rem",
                         border: "1px solid hsl(var(--border))",
@@ -181,23 +181,23 @@ export default function Progress() {
           </CardContent>
         </Card>
 
-        {/* Subject Breakdown */}
+        {/* 按科目分析 */}
         <div className="space-y-4">
-          <h2 className="text-xl font-serif font-medium">By Subject</h2>
+          <h2 className="text-xl font-serif font-medium">按科目分析</h2>
           {loadingSubjects ? (
             Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)
           ) : !subjectStats || subjectStats.length === 0 ? (
             <Card className="border-dashed shadow-none bg-transparent">
               <CardContent className="py-12 text-center text-muted-foreground">
                 <BookOpen className="h-8 w-8 mx-auto mb-3 opacity-20" />
-                <p>No subject data yet. Link tasks and sessions to subjects to see your breakdown.</p>
+                <p>还没有科目数据。给任务和专注记录关联科目，就能看到细分分析了。</p>
               </CardContent>
             </Card>
           ) : (
             <div className="space-y-3">
               {subjectStats
                 .sort((a, b) => b.totalMinutes - a.totalMinutes)
-                .map((s, i) => {
+                .map((s) => {
                   const topMinutes = subjectStats[0]?.totalMinutes ?? 1;
                   const pct = Math.round((s.totalMinutes / Math.max(topMinutes, 1)) * 100);
                   return (
@@ -214,12 +214,14 @@ export default function Progress() {
                             <div>
                               <p className="font-medium">{s.subjectName}</p>
                               <p className="text-xs text-muted-foreground">
-                                {s.sessionCount} session{s.sessionCount !== 1 ? "s" : ""} &middot; {s.tasksCompleted} task{s.tasksCompleted !== 1 ? "s" : ""} done
+                                {s.sessionCount} 次专注 · 完成 {s.tasksCompleted} 项任务
                               </p>
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="font-serif font-medium">{formatMinutesToHoursAndMinutes(s.totalMinutes)}</p>
+                            <p className="font-serif font-medium">
+                              {formatMinutesToHoursAndMinutes(s.totalMinutes)}
+                            </p>
                           </div>
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">

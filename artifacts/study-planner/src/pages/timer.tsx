@@ -21,7 +21,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 
 import {
   useListSubjects,
@@ -42,9 +41,9 @@ const DURATIONS: Record<Mode, number> = {
 };
 
 const MODE_LABELS: Record<Mode, string> = {
-  focus: "Focus",
-  short: "Short Break",
-  long: "Long Break",
+  focus: "专注",
+  short: "短休息",
+  long: "长休息",
 };
 
 function formatTime(seconds: number): string {
@@ -102,42 +101,27 @@ export default function Timer() {
     if (running) {
       intervalRef.current = setInterval(() => {
         setSecondsLeft(prev => {
-          if (prev <= 1) {
-            handleFinish();
-            return 0;
-          }
+          if (prev <= 1) { handleFinish(); return 0; }
           return prev - 1;
         });
       }, 1000);
     }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [running, handleFinish]);
 
   function switchMode(m: Mode) {
-    stop();
-    setMode(m);
-    setSecondsLeft(DURATIONS[m]);
-    setCompleted(false);
-    setSessionStart(null);
+    stop(); setMode(m); setSecondsLeft(DURATIONS[m]); setCompleted(false); setSessionStart(null);
   }
 
   function handleStart() {
     if (!running) {
       if (!sessionStart && mode === "focus") setSessionStart(new Date());
-      setCompleted(false);
-      setRunning(true);
-    } else {
-      stop();
-    }
+      setCompleted(false); setRunning(true);
+    } else { stop(); }
   }
 
   function handleReset() {
-    stop();
-    setSecondsLeft(DURATIONS[mode]);
-    setCompleted(false);
-    setSessionStart(null);
+    stop(); setSecondsLeft(DURATIONS[mode]); setCompleted(false); setSessionStart(null);
   }
 
   function handleSave() {
@@ -152,29 +136,29 @@ export default function Timer() {
     });
   }
 
-  function handleSkipSave() {
-    setSaveDialogOpen(false);
-    setNotes("");
-  }
+  function handleSkipSave() { setSaveDialogOpen(false); setNotes(""); }
 
   const progress = 1 - secondsLeft / DURATIONS[mode];
   const circumference = 2 * Math.PI * 120;
   const dashOffset = circumference * (1 - progress);
-
   const modeColor = mode === "focus" ? "hsl(var(--primary))" : mode === "short" ? "#22c55e" : "#3b82f6";
 
   return (
     <Layout>
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 max-w-2xl mx-auto">
         <header>
-          <h1 className="text-3xl font-medium tracking-tight mb-1">Focus Timer</h1>
+          <h1 className="text-3xl font-medium tracking-tight mb-1">专注计时器</h1>
           <p className="text-muted-foreground">
-            Stay in the zone with Pomodoro-style sessions.
-            {pomodoroCount > 0 && <span className="ml-2 font-medium text-primary">{pomodoroCount} session{pomodoroCount > 1 ? "s" : ""} completed today</span>}
+            用番茄工作法保持高效专注。
+            {pomodoroCount > 0 && (
+              <span className="ml-2 font-medium text-primary">
+                今天已完成 {pomodoroCount} 个番茄
+              </span>
+            )}
           </p>
         </header>
 
-        {/* Mode Tabs */}
+        {/* 模式切换 */}
         <div className="flex items-center gap-2 p-1 bg-muted rounded-full w-fit">
           {(["focus", "short", "long"] as Mode[]).map(m => (
             <button
@@ -184,24 +168,23 @@ export default function Timer() {
                 mode === m ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {m === "focus" ? <span className="flex items-center gap-1.5"><Brain className="h-3.5 w-3.5" />{MODE_LABELS[m]}</span> : 
-               m === "short" ? <span className="flex items-center gap-1.5"><Coffee className="h-3.5 w-3.5" />Short Break</span> :
-               <span className="flex items-center gap-1.5"><Coffee className="h-3.5 w-3.5" />Long Break</span>}
+              {m === "focus" ? (
+                <span className="flex items-center gap-1.5"><Brain className="h-3.5 w-3.5" />专注</span>
+              ) : m === "short" ? (
+                <span className="flex items-center gap-1.5"><Coffee className="h-3.5 w-3.5" />短休息</span>
+              ) : (
+                <span className="flex items-center gap-1.5"><Coffee className="h-3.5 w-3.5" />长休息</span>
+              )}
             </button>
           ))}
         </div>
 
-        {/* Timer Circle */}
+        {/* 计时圆环 */}
         <Card className="shadow-sm overflow-hidden">
           <CardContent className="p-10 flex flex-col items-center gap-8">
             <div className="relative">
               <svg width="280" height="280" className="-rotate-90">
-                <circle
-                  cx="140" cy="140" r="120"
-                  fill="none"
-                  stroke="hsl(var(--muted))"
-                  strokeWidth="8"
-                />
+                <circle cx="140" cy="140" r="120" fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
                 <circle
                   cx="140" cy="140" r="120"
                   fill="none"
@@ -219,14 +202,14 @@ export default function Timer() {
                     <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground mb-1">
                       <Check className="h-6 w-6" />
                     </div>
-                    <span className="text-lg font-medium text-primary">Done!</span>
+                    <span className="text-lg font-medium text-primary">完成！</span>
                   </div>
                 ) : (
                   <>
                     <span className="text-6xl font-serif font-light tracking-tight tabular-nums" style={{ color: modeColor }}>
                       {formatTime(secondsLeft)}
                     </span>
-                    <span className="text-sm text-muted-foreground mt-1 font-medium uppercase tracking-widest">
+                    <span className="text-sm text-muted-foreground mt-1 font-medium tracking-widest">
                       {MODE_LABELS[mode]}
                     </span>
                   </>
@@ -234,47 +217,38 @@ export default function Timer() {
               </div>
             </div>
 
-            {/* Controls */}
             <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 rounded-full"
-                onClick={handleReset}
-                title="Reset"
-              >
+              <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={handleReset} title="重置">
                 <RotateCcw className="h-4 w-4" />
               </Button>
-
               <Button
                 size="lg"
                 className="h-14 w-32 rounded-full text-base font-medium shadow-md"
                 onClick={handleStart}
                 style={{ backgroundColor: modeColor, borderColor: modeColor }}
               >
-                {running ? <><Pause className="mr-2 h-5 w-5" />Pause</> : <><Play className="mr-2 h-5 w-5" />Start</>}
+                {running ? <><Pause className="mr-2 h-5 w-5" />暂停</> : <><Play className="mr-2 h-5 w-5" />开始</>}
               </Button>
-
               <div className="h-10 w-10" />
             </div>
           </CardContent>
         </Card>
 
-        {/* Subject Selector */}
+        {/* 科目选择 */}
         {mode === "focus" && (
           <Card className="shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-medium">Session Details</CardTitle>
+              <CardTitle className="text-base font-medium">本次专注设置</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label className="text-sm">Studying subject</Label>
+                <Label className="text-sm">学习科目</Label>
                 <Select value={subjectId} onValueChange={setSubjectId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a subject (optional)" />
+                    <SelectValue placeholder="选择科目（可选）" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No subject</SelectItem>
+                    <SelectItem value="none">不选科目</SelectItem>
                     {subjects?.map(s => (
                       <SelectItem key={s.id} value={String(s.id)}>
                         <span className="flex items-center gap-2">
@@ -290,16 +264,16 @@ export default function Timer() {
           </Card>
         )}
 
-        {/* Tips */}
+        {/* 使用说明 */}
         {!running && !completed && (
-          <div className="text-sm text-muted-foreground space-y-1 p-4 rounded-xl bg-muted/40 border border-dashed">
-            <p className="font-medium text-foreground mb-2">How it works</p>
-            <p>Work for 25 minutes, then take a 5-minute short break. After 4 focus sessions, take a 15-minute long break.</p>
+          <div className="text-sm text-muted-foreground p-4 rounded-xl bg-muted/40 border border-dashed">
+            <p className="font-medium text-foreground mb-1">如何使用</p>
+            <p>专注 25 分钟，然后短休息 5 分钟。连续完成 4 个番茄后，进行 15 分钟长休息。</p>
           </div>
         )}
       </div>
 
-      {/* Save Session Dialog */}
+      {/* 保存记录弹窗 */}
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -307,21 +281,21 @@ export default function Timer() {
               <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
                 <Check className="h-4 w-4 text-primary" />
               </div>
-              Session Complete!
+              专注完成！
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <p className="text-sm text-muted-foreground">
-              Great work! You completed a 25-minute focus session. Save it to track your progress.
+              你刚完成了一个 25 分钟的专注，记录下来追踪进度吧。
             </p>
             <div className="space-y-1.5">
-              <Label>Subject</Label>
+              <Label>科目</Label>
               <Select value={subjectId} onValueChange={setSubjectId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a subject" />
+                  <SelectValue placeholder="选择科目" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No subject</SelectItem>
+                  <SelectItem value="none">不选科目</SelectItem>
                   {subjects?.map(s => (
                     <SelectItem key={s.id} value={String(s.id)}>
                       <span className="flex items-center gap-2">
@@ -334,20 +308,18 @@ export default function Timer() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Session notes (optional)</Label>
+              <Label>学习笔记（可选）</Label>
               <Textarea
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                placeholder="What did you cover? Any thoughts..."
+                placeholder="这次专注学了什么？有什么收获…"
                 rows={3}
               />
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={handleSkipSave}>Skip</Button>
-            <Button onClick={handleSave} disabled={createSession.isPending}>
-              Save Session
-            </Button>
+            <Button variant="outline" onClick={handleSkipSave}>跳过</Button>
+            <Button onClick={handleSave} disabled={createSession.isPending}>保存记录</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

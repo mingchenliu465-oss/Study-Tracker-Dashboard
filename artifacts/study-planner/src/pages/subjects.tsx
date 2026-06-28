@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Check, X, Palette } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, Palette } from "lucide-react";
 
 import { Layout } from "@/components/layout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,46 +57,22 @@ export default function Subjects() {
     query: { queryKey: getListSubjectsQueryKey() },
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
 
-  const createSubject = useCreateSubject({
-    mutation: { onSuccess: () => { invalidate(); closeDialog(); } },
-  });
+  const createSubject = useCreateSubject({ mutation: { onSuccess: () => { invalidate(); closeDialog(); } } });
+  const updateSubject = useUpdateSubject({ mutation: { onSuccess: () => { invalidate(); closeDialog(); } } });
+  const deleteSubject = useDeleteSubject({ mutation: { onSuccess: () => { invalidate(); setDeleteId(null); } } });
 
-  const updateSubject = useUpdateSubject({
-    mutation: { onSuccess: () => { invalidate(); closeDialog(); } },
-  });
-
-  const deleteSubject = useDeleteSubject({
-    mutation: { onSuccess: () => { invalidate(); setDeleteId(null); } },
-  });
-
-  function openCreate() {
-    setEditId(null);
-    setForm({ name: "", color: "#4F46E5" });
-    setDialogOpen(true);
-  }
-
-  function openEdit(s: NonNullable<typeof subjects>[0]) {
-    setEditId(s.id);
-    setForm({ name: s.name, color: s.color });
-    setDialogOpen(true);
-  }
-
-  function closeDialog() {
-    setDialogOpen(false);
-    setEditId(null);
-  }
+  function openCreate() { setEditId(null); setForm({ name: "", color: "#4F46E5" }); setDialogOpen(true); }
+  function openEdit(s: NonNullable<typeof subjects>[0]) { setEditId(s.id); setForm({ name: s.name, color: s.color }); setDialogOpen(true); }
+  function closeDialog() { setDialogOpen(false); setEditId(null); }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) return;
-    if (editId !== null) {
-      updateSubject.mutate({ id: editId, data: { name: form.name, color: form.color } });
-    } else {
-      createSubject.mutate({ data: { name: form.name, color: form.color } });
-    }
+    editId !== null
+      ? updateSubject.mutate({ id: editId, data: { name: form.name, color: form.color } })
+      : createSubject.mutate({ data: { name: form.name, color: form.color } });
   }
 
   const subjectToDelete = subjects?.find(s => s.id === deleteId);
@@ -106,13 +82,13 @@ export default function Subjects() {
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 max-w-2xl">
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-medium tracking-tight mb-1">Subjects</h1>
+            <h1 className="text-3xl font-medium tracking-tight mb-1">科目管理</h1>
             <p className="text-muted-foreground">
-              Manage the subjects you study — tag tasks and sessions to track your time per subject.
+              管理你学习的科目，为任务和专注记录打上标签，按科目追踪学习时长。
             </p>
           </div>
           <Button onClick={openCreate} size="lg" className="rounded-full shadow-sm shrink-0">
-            <Plus className="mr-2 h-4 w-4" /> Add Subject
+            <Plus className="mr-2 h-4 w-4" /> 添加科目
           </Button>
         </header>
 
@@ -127,16 +103,16 @@ export default function Subjects() {
                 <Palette className="h-6 w-6 opacity-30" />
               </div>
               <div>
-                <p className="font-medium">No subjects yet</p>
-                <p className="text-sm mt-1">Add Math, Physics, English — anything you study.</p>
+                <p className="font-medium">还没有科目</p>
+                <p className="text-sm mt-1">添加数学、物理、英语等你正在学的科目。</p>
               </div>
               <Button variant="outline" onClick={openCreate} className="mt-2">
-                <Plus className="mr-2 h-4 w-4" /> Add your first subject
+                <Plus className="mr-2 h-4 w-4" /> 添加第一个科目
               </Button>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {subjects.map((s, i) => (
               <div
                 key={s.id}
@@ -156,20 +132,10 @@ export default function Subjects() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => openEdit(s)}
-                  >
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
-                    onClick={() => setDeleteId(s.id)}
-                  >
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleteId(s.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -178,35 +144,33 @@ export default function Subjects() {
           </div>
         )}
 
-        {/* Color palette legend */}
         {subjects && subjects.length > 0 && (
-          <div className="text-sm text-muted-foreground pt-2 border-t">
-            <p>Subject colors appear on tasks, sessions, and your progress charts.</p>
-          </div>
+          <p className="text-sm text-muted-foreground pt-2 border-t">
+            科目颜色会显示在任务标签、专注记录和进度图表中。
+          </p>
         )}
       </div>
 
-      {/* Add / Edit Dialog */}
+      {/* 新建 / 编辑弹窗 */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-serif">{editId ? "Edit Subject" : "New Subject"}</DialogTitle>
+            <DialogTitle className="font-serif">{editId ? "编辑科目" : "新建科目"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-              <Label>Name</Label>
+              <Label>科目名称</Label>
               <Input
                 value={form.name}
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Mathematics"
+                placeholder="如：数学、物理、英语…"
                 required
                 autoFocus
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Color</Label>
-              {/* Preset palette */}
+              <Label>颜色</Label>
               <div className="grid grid-cols-8 gap-2">
                 {PRESET_COLORS.map(color => (
                   <button
@@ -217,13 +181,10 @@ export default function Subjects() {
                     style={{ backgroundColor: color }}
                     title={color}
                   >
-                    {form.color === color && (
-                      <Check className="h-3.5 w-3.5 text-white mx-auto drop-shadow" />
-                    )}
+                    {form.color === color && <Check className="h-3.5 w-3.5 text-white mx-auto drop-shadow" />}
                   </button>
                 ))}
               </div>
-              {/* Custom hex input */}
               <div className="flex items-center gap-2 mt-1">
                 <div className="h-7 w-7 rounded-full shrink-0 border" style={{ backgroundColor: form.color }} />
                 <Input
@@ -236,7 +197,7 @@ export default function Subjects() {
               </div>
             </div>
 
-            {/* Preview */}
+            {/* 预览 */}
             <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
               <div
                 className="h-9 w-9 rounded-full flex items-center justify-center text-white font-serif font-medium shadow-sm"
@@ -244,39 +205,36 @@ export default function Subjects() {
               >
                 {form.name ? form.name[0].toUpperCase() : "?"}
               </div>
-              <span className="font-medium">{form.name || "Subject name"}</span>
+              <span className="font-medium">{form.name || "科目名称预览"}</span>
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog}>Cancel</Button>
-              <Button
-                type="submit"
-                disabled={createSubject.isPending || updateSubject.isPending || !form.name.trim()}
-              >
-                {editId ? "Save Changes" : "Add Subject"}
+              <Button type="button" variant="outline" onClick={closeDialog}>取消</Button>
+              <Button type="submit" disabled={createSubject.isPending || updateSubject.isPending || !form.name.trim()}>
+                {editId ? "保存修改" : "添加科目"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
+      {/* 删除确认 */}
       <AlertDialog open={deleteId !== null} onOpenChange={open => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete subject?</AlertDialogTitle>
+            <AlertDialogTitle>删除科目？</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete <strong>{subjectToDelete?.name}</strong>. Existing tasks and sessions linked to this subject will be unlinked but not deleted.
+              将删除科目「{subjectToDelete?.name}」。已关联此科目的任务和专注记录不会被删除，但关联关系会解除。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deleteId !== null && deleteSubject.mutate({ id: deleteId })}
               disabled={deleteSubject.isPending}
             >
-              Delete
+              删除
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
