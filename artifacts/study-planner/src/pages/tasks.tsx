@@ -57,7 +57,7 @@ const emptyForm = (): TaskFormData => ({
   description: "",
   date: getTodayDateString(),
   priority: "medium",
-  subjectId: "",
+  subjectId: "none",
 });
 
 export default function Tasks() {
@@ -65,14 +65,14 @@ export default function Tasks() {
   const today = getTodayDateString();
 
   const [filterDate, setFilterDate] = useState(today);
-  const [filterSubject, setFilterSubject] = useState<string>("");
+  const [filterSubject, setFilterSubject] = useState<string>("none");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [form, setForm] = useState<TaskFormData>(emptyForm());
 
   const params = {
     date: filterDate || undefined,
-    subject_id: filterSubject ? Number(filterSubject) : undefined,
+    subject_id: filterSubject && filterSubject !== "none" ? Number(filterSubject) : undefined,
   };
 
   const { data: tasks, isLoading } = useListTasks(params, {
@@ -134,7 +134,7 @@ export default function Tasks() {
       description: task.description ?? "",
       date: task.date,
       priority: task.priority ?? "medium",
-      subjectId: task.subjectId ? String(task.subjectId) : "",
+      subjectId: task.subjectId ? String(task.subjectId) : "none",
     });
     setDialogOpen(true);
   }
@@ -146,7 +146,7 @@ export default function Tasks() {
       description: form.description || undefined,
       date: form.date,
       priority: form.priority as "low" | "medium" | "high",
-      subjectId: form.subjectId ? Number(form.subjectId) : undefined,
+      subjectId: form.subjectId && form.subjectId !== "none" ? Number(form.subjectId) : undefined,
     };
     if (editId !== null) {
       updateTask.mutate({ id: editId, data });
@@ -195,7 +195,7 @@ export default function Tasks() {
                 <SelectValue placeholder="All subjects" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All subjects</SelectItem>
+                <SelectItem value="none">All subjects</SelectItem>
                 {subjects?.map(s => (
                   <SelectItem key={s.id} value={String(s.id)}>
                     <span className="flex items-center gap-2">
@@ -359,7 +359,7 @@ export default function Tasks() {
                   <SelectValue placeholder="No subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No subject</SelectItem>
+                  <SelectItem value="none">No subject</SelectItem>
                   {subjects?.map(s => (
                     <SelectItem key={s.id} value={String(s.id)}>
                       <span className="flex items-center gap-2">

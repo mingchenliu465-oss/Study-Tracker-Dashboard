@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Tasks from "@/pages/tasks";
 import Timer from "@/pages/timer";
 import Progress from "@/pages/progress";
+import Subjects from "@/pages/subjects";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/tasks" component={Tasks} />
       <Route path="/timer" component={Timer} />
       <Route path="/progress" component={Progress} />
+      <Route path="/subjects" component={Subjects} />
       <Route component={NotFound} />
     </Switch>
   );

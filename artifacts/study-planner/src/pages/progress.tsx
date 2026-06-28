@@ -222,10 +222,12 @@ export default function Progress() {
                             <p className="font-serif font-medium">{formatMinutesToHoursAndMinutes(s.totalMinutes)}</p>
                           </div>
                         </div>
-                        <ProgressBar
-                          value={pct}
-                          className="h-1.5"
-                        />
+                        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ width: `${pct}%`, backgroundColor: s.subjectColor }}
+                          />
+                        </div>
                       </CardContent>
                     </Card>
                   );

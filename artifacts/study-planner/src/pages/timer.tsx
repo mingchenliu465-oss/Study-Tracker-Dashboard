@@ -61,7 +61,7 @@ export default function Timer() {
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [sessionStart, setSessionStart] = useState<Date | null>(null);
-  const [subjectId, setSubjectId] = useState<string>("");
+  const [subjectId, setSubjectId] = useState<string>("none");
   const [notes, setNotes] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [pomodoroCount, setPomodoroCount] = useState(0);
@@ -144,7 +144,7 @@ export default function Timer() {
     const elapsed = Math.round(DURATIONS.focus / 60);
     createSession.mutate({
       data: {
-        subjectId: subjectId ? Number(subjectId) : undefined,
+        subjectId: subjectId && subjectId !== "none" ? Number(subjectId) : undefined,
         durationMinutes: elapsed,
         notes: notes || undefined,
         startedAt: (sessionStart ?? new Date()).toISOString(),
@@ -274,7 +274,7 @@ export default function Timer() {
                     <SelectValue placeholder="Select a subject (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No subject</SelectItem>
+                    <SelectItem value="none">No subject</SelectItem>
                     {subjects?.map(s => (
                       <SelectItem key={s.id} value={String(s.id)}>
                         <span className="flex items-center gap-2">
@@ -321,7 +321,7 @@ export default function Timer() {
                   <SelectValue placeholder="Select a subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No subject</SelectItem>
+                  <SelectItem value="none">No subject</SelectItem>
                   {subjects?.map(s => (
                     <SelectItem key={s.id} value={String(s.id)}>
                       <span className="flex items-center gap-2">
