@@ -9,6 +9,9 @@ import Tasks from "@/pages/tasks";
 import Timer from "@/pages/timer";
 import Progress from "@/pages/progress";
 import Subjects from "@/pages/subjects";
+import GradesDashboard from "@/pages/grades-dashboard";
+import GradesExams from "@/pages/grades-exams";
+import GradesAnalysis from "@/pages/grades-analysis";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +23,9 @@ function Router() {
       <Route path="/timer" component={Timer} />
       <Route path="/progress" component={Progress} />
       <Route path="/subjects" component={Subjects} />
+      <Route path="/grades" component={GradesDashboard} />
+      <Route path="/grades-exams" component={GradesExams} />
+      <Route path="/grades-analysis" component={GradesAnalysis} />
       <Route component={NotFound} />
     </Switch>
   );

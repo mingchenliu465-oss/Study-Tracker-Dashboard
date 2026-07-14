@@ -7,6 +7,9 @@ import {
   BarChart3,
   Library,
   Palette,
+  GraduationCap,
+  ClipboardList,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,12 @@ export function Layout({ children }: LayoutProps) {
     { href: "/tasks", label: "待办清单", icon: CheckSquare },
     { href: "/timer", label: "专注计时", icon: Timer },
     { href: "/progress", label: "学习进度", icon: BarChart3 },
+  ];
+
+  const gradesNav = [
+    { href: "/grades", label: "成绩总览", icon: GraduationCap },
+    { href: "/grades-exams", label: "考试记录", icon: ClipboardList },
+    { href: "/grades-analysis", label: "成绩分析", icon: TrendingUp },
   ];
 
   const secondaryNav = [
@@ -65,14 +74,22 @@ export function Layout({ children }: LayoutProps) {
           {mainNav.map(item => <NavLink key={item.href} {...item} />)}
         </nav>
 
+        {/* Grades nav — desktop */}
+        <div className="hidden md:block px-3 space-y-1">
+          <div className="border-t border-sidebar-border my-3" />
+          <p className="px-3 text-xs font-medium text-sidebar-foreground/40 uppercase tracking-widest mb-1">成绩管理</p>
+          {gradesNav.map(item => <NavLink key={item.href} {...item} />)}
+        </div>
+
         {/* Secondary nav — desktop */}
         <div className="hidden md:block px-3 pb-4 space-y-1">
           <div className="border-t border-sidebar-border my-3" />
           {secondaryNav.map(item => <NavLink key={item.href} {...item} />)}
         </div>
 
-        {/* Secondary nav — mobile */}
+        {/* Grades + Secondary nav — mobile */}
         <div className="md:hidden px-3 pb-3 flex gap-1 overflow-x-auto no-scrollbar">
+          {gradesNav.map(item => <NavLink key={item.href} {...item} />)}
           {secondaryNav.map(item => <NavLink key={item.href} {...item} />)}
         </div>
       </aside>

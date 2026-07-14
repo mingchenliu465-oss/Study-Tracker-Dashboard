@@ -1,0 +1,1 @@
+- [Grades module integration](grades-module.md) — grades system added to Study OS as Express routes at /grades-api with PostgreSQL via Drizzle, not Python/SQLite.
