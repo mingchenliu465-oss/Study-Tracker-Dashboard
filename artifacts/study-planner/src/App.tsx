@@ -12,6 +12,7 @@ import Subjects from "@/pages/subjects";
 import GradesDashboard from "@/pages/grades-dashboard";
 import GradesExams from "@/pages/grades-exams";
 import GradesAnalysis from "@/pages/grades-analysis";
+import GradesCompare from "@/pages/grades-compare";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/grades" component={GradesDashboard} />
       <Route path="/grades-exams" component={GradesExams} />
       <Route path="/grades-analysis" component={GradesAnalysis} />
+      <Route path="/grades-compare" component={GradesCompare} />
       <Route component={NotFound} />
     </Switch>
   );

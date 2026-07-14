@@ -10,6 +10,7 @@ import {
   GraduationCap,
   ClipboardList,
   TrendingUp,
+  GitCompare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export function Layout({ children }: LayoutProps) {
     { href: "/grades", label: "成绩总览", icon: GraduationCap },
     { href: "/grades-exams", label: "考试记录", icon: ClipboardList },
     { href: "/grades-analysis", label: "成绩分析", icon: TrendingUp },
+    { href: "/grades-compare", label: "成绩对比", icon: GitCompare },
   ];
 
   const secondaryNav = [
