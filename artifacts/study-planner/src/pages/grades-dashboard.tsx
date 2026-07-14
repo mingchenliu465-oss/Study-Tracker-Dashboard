@@ -94,14 +94,21 @@ export default function GradesDashboard() {
             </CardContent>
           </Card>
 
-          {/* 班级排名 */}
+          {/* 排名 */}
           <Card className="hover-elevate shadow-sm">
             <CardContent className="p-6">
-              <p className="text-sm text-muted-foreground font-medium mb-1">班级排名</p>
+              <p className="text-sm text-muted-foreground font-medium mb-1">最近排名</p>
               {isLoading ? <Skeleton className="h-9 w-24" /> : (
-                <div className="text-4xl font-serif font-light">
-                  {ov?.latest_rank != null ? `第 ${ov.latest_rank} 名` : "—"}
-                </div>
+                <>
+                  {ov?.latest_rank != null ? (
+                    <div className="text-3xl font-serif font-light">班 {ov.latest_rank} 名</div>
+                  ) : (
+                    <div className="text-4xl font-serif font-light text-muted-foreground">—</div>
+                  )}
+                  {ov?.latest_grade_rank != null && (
+                    <p className="text-sm text-blue-600 mt-1">年级第 {ov.latest_grade_rank} 名</p>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -143,7 +150,7 @@ export default function GradesDashboard() {
                   <LineChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[500, 750]} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={36} />
+                    <YAxis domain={["auto", "auto"]} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={36} />
                     <Tooltip
                       contentStyle={{ borderRadius: "0.5rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", fontSize: "0.875rem" }}
                       formatter={(v: number) => [`${v} 分`, "总分"]}

@@ -40,6 +40,7 @@ interface FormState {
   date: string;
   exam_type: string;
   class_rank: string;
+  grade_rank: string;
   notes: string;
   scores: FormScores;
 }
@@ -49,6 +50,7 @@ const emptyForm = (): FormState => ({
   date: new Date().toISOString().slice(0, 10),
   exam_type: "月考",
   class_rank: "",
+  grade_rank: "",
   notes: "",
   scores: Object.fromEntries(SUBJECTS.map(s => [s, ""])),
 });
@@ -79,6 +81,7 @@ export default function GradesExams() {
     setForm({
       name: e.name, date: e.date, exam_type: e.exam_type,
       class_rank: e.class_rank != null ? String(e.class_rank) : "",
+      grade_rank: e.grade_rank != null ? String(e.grade_rank) : "",
       notes: e.notes ?? "",
       scores: Object.fromEntries(SUBJECTS.map(s => [s, String(e.grades[s] ?? "")])),
     });
@@ -91,6 +94,7 @@ export default function GradesExams() {
       date: form.date,
       exam_type: form.exam_type,
       class_rank: form.class_rank ? Number(form.class_rank) : null,
+      grade_rank: form.grade_rank ? Number(form.grade_rank) : null,
       notes: form.notes || null,
       grades: SUBJECTS.map(s => ({ subject: s, score: Number(form.scores[s] || 0) })),
     };
@@ -144,7 +148,12 @@ export default function GradesExams() {
                           <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{exam.exam_type}</span>
                           {exam.class_rank != null && (
                             <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 flex items-center gap-1">
-                              <Trophy className="h-3 w-3" /> 第 {exam.class_rank} 名
+                              <Trophy className="h-3 w-3" /> 班级第 {exam.class_rank} 名
+                            </span>
+                          )}
+                          {exam.grade_rank != null && (
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 flex items-center gap-1">
+                              <Trophy className="h-3 w-3" /> 年级第 {exam.grade_rank} 名
                             </span>
                           )}
                         </div>
@@ -221,6 +230,10 @@ export default function GradesExams() {
                 <Input type="number" min={1} value={form.class_rank} onChange={e => setForm(f => ({ ...f, class_rank: e.target.value }))} placeholder="第几名" />
               </div>
               <div className="space-y-1.5">
+                <Label>年级排名（可选）</Label>
+                <Input type="number" min={1} value={form.grade_rank} onChange={e => setForm(f => ({ ...f, grade_rank: e.target.value }))} placeholder="年级第几名" />
+              </div>
+              <div className="col-span-2 space-y-1.5">
                 <Label>备注（可选）</Label>
                 <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="如：状态不佳" />
               </div>

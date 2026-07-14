@@ -6,6 +6,7 @@ export const examsTable = pgTable("grade_exams", {
   date: text("date").notNull(),
   examType: text("exam_type").notNull().default("月考"),
   classRank: integer("class_rank"),
+  gradeRank: integer("grade_rank"),
   notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

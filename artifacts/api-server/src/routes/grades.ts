@@ -26,6 +26,7 @@ function buildExamResponse(
     date: exam.date,
     exam_type: exam.examType,
     class_rank: exam.classRank ?? null,
+    grade_rank: exam.gradeRank ?? null,
     notes: exam.notes ?? null,
     grades,
     total,
@@ -95,9 +96,9 @@ router.get("/exams/:id", async (req, res) => {
 
 // ── POST /exams ───────────────────────────────────────────────────────────────
 router.post("/exams", async (req, res) => {
-  const { name, date, exam_type, class_rank, notes, grades } = req.body as {
+  const { name, date, exam_type, class_rank, grade_rank, notes, grades } = req.body as {
     name: string; date: string; exam_type?: string;
-    class_rank?: number | null; notes?: string | null;
+    class_rank?: number | null; grade_rank?: number | null; notes?: string | null;
     grades: { subject: string; score: number }[];
   };
   if (!name || !date || !Array.isArray(grades)) {
@@ -108,6 +109,7 @@ router.post("/exams", async (req, res) => {
     name, date,
     examType: exam_type ?? "月考",
     classRank: class_rank ?? null,
+    gradeRank: grade_rank ?? null,
     notes: notes ?? null,
   }).returning();
 
@@ -122,9 +124,9 @@ router.post("/exams", async (req, res) => {
 // ── PUT /exams/:id ────────────────────────────────────────────────────────────
 router.put("/exams/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const { name, date, exam_type, class_rank, notes, grades } = req.body as {
+  const { name, date, exam_type, class_rank, grade_rank, notes, grades } = req.body as {
     name?: string; date?: string; exam_type?: string;
-    class_rank?: number | null; notes?: string | null;
+    class_rank?: number | null; grade_rank?: number | null; notes?: string | null;
     grades?: { subject: string; score: number }[];
   };
 
@@ -136,6 +138,7 @@ router.put("/exams/:id", async (req, res) => {
   if (date !== undefined) updates.date = date;
   if (exam_type !== undefined) updates.examType = exam_type;
   if (class_rank !== undefined) updates.classRank = class_rank;
+  if (grade_rank !== undefined) updates.gradeRank = grade_rank;
   if (notes !== undefined) updates.notes = notes;
 
   const [updated] = await db.update(examsTable).set(updates).where(eq(examsTable.id, id)).returning();
@@ -198,6 +201,7 @@ router.get("/stats", async (_req, res) => {
       latest_name: latest?.name ?? "",
       latest_date: latest?.date ?? "",
       latest_rank: latest?.class_rank ?? null,
+      latest_grade_rank: latest?.grade_rank ?? null,
       prev_total: prev?.total ?? null,
       progress: latest && prev ? Math.round((latest.total - prev.total) * 10) / 10 : 0,
       total_max: TOTAL_MAX,

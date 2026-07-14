@@ -26,6 +26,7 @@ export interface Exam {
   date: string;
   exam_type: string;
   class_rank: number | null;
+  grade_rank: number | null;
   notes: string | null;
   grades: GradeMap;
   total: number;
@@ -51,6 +52,7 @@ export interface StatsResponse {
     latest_name: string;
     latest_date: string;
     latest_rank: number | null;
+    latest_grade_rank: number | null;
     prev_total: number | null;
     progress: number;
     total_max: number;
@@ -69,6 +71,7 @@ export interface ExamCreatePayload {
   date: string;
   exam_type: string;
   class_rank?: number | null;
+  grade_rank?: number | null;
   notes?: string | null;
   grades: { subject: string; score: number }[];
 }
