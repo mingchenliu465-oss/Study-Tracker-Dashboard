@@ -2,9 +2,11 @@ import { pgTable, text, serial, timestamp, boolean, integer } from "drizzle-orm/
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { subjectsTable } from "./subjects";
+import { usersTable } from "./users";
 
 export const tasksTable = pgTable("tasks", {
   id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => usersTable.id),
   title: text("title").notNull(),
   description: text("description"),
   date: text("date").notNull(),

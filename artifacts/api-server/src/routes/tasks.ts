@@ -11,6 +11,7 @@ import {
   ToggleTaskCompleteParams,
   ListTasksQueryParams,
 } from "@workspace/api-zod";
+import { requireAuth, requireNotGuest } from "../middlewares/auth";
 
 const router = Router();
 
@@ -29,7 +30,8 @@ function formatTask(task: typeof tasksTable.$inferSelect, subject?: typeof subje
   };
 }
 
-router.get("/tasks", async (req, res) => {
+router.get("/tasks", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsed = ListTasksQueryParams.safeParse({
     date: req.query.date,
     subject_id: req.query.subject_id ? Number(req.query.subject_id) : undefined,
@@ -41,6 +43,7 @@ router.get("/tasks", async (req, res) => {
     .leftJoin(subjectsTable, eq(tasksTable.subjectId, subjectsTable.id))
     .where(
       and(
+        eq(tasksTable.userId, userId),
         parsed.success && parsed.data.date ? eq(tasksTable.date, parsed.data.date) : undefined,
         parsed.success && parsed.data.subject_id ? eq(tasksTable.subjectId, parsed.data.subject_id) : undefined,
       )
@@ -50,7 +53,8 @@ router.get("/tasks", async (req, res) => {
   res.json(rows.map(r => formatTask(r.task, r.subject)));
 });
 
-router.post("/tasks", async (req, res) => {
+router.post("/tasks", requireAuth, requireNotGuest, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsed = CreateTaskBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input" });
@@ -58,6 +62,7 @@ router.post("/tasks", async (req, res) => {
   }
   const { title, description, date, priority, subjectId } = parsed.data;
   const [task] = await db.insert(tasksTable).values({
+    userId,
     title,
     description: description ?? undefined,
     date,
@@ -73,7 +78,8 @@ router.post("/tasks", async (req, res) => {
   res.status(201).json(formatTask(task, subject));
 });
 
-router.get("/tasks/:id", async (req, res) => {
+router.get("/tasks/:id", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsed = GetTaskParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input" });
@@ -83,7 +89,7 @@ router.get("/tasks/:id", async (req, res) => {
     .select({ task: tasksTable, subject: subjectsTable })
     .from(tasksTable)
     .leftJoin(subjectsTable, eq(tasksTable.subjectId, subjectsTable.id))
-    .where(eq(tasksTable.id, parsed.data.id));
+    .where(and(eq(tasksTable.id, parsed.data.id), eq(tasksTable.userId, userId)));
 
   if (!row) {
     res.status(404).json({ error: "Not found" });
@@ -92,7 +98,8 @@ router.get("/tasks/:id", async (req, res) => {
   res.json(formatTask(row.task, row.subject));
 });
 
-router.patch("/tasks/:id", async (req, res) => {
+router.patch("/tasks/:id", requireAuth, requireNotGuest, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsedParams = UpdateTaskParams.safeParse({ id: Number(req.params.id) });
   const parsedBody = UpdateTaskBody.safeParse(req.body);
   if (!parsedParams.success || !parsedBody.success) {
@@ -108,7 +115,9 @@ router.patch("/tasks/:id", async (req, res) => {
   if (body.priority !== undefined) updates.priority = body.priority;
   if ("subjectId" in body) updates.subjectId = body.subjectId;
 
-  const [task] = await db.update(tasksTable).set(updates).where(eq(tasksTable.id, parsedParams.data.id)).returning();
+  const [task] = await db.update(tasksTable).set(updates)
+    .where(and(eq(tasksTable.id, parsedParams.data.id), eq(tasksTable.userId, userId)))
+    .returning();
   if (!task) {
     res.status(404).json({ error: "Not found" });
     return;
@@ -121,17 +130,19 @@ router.patch("/tasks/:id", async (req, res) => {
   res.json(formatTask(task, subject));
 });
 
-router.delete("/tasks/:id", async (req, res) => {
+router.delete("/tasks/:id", requireAuth, requireNotGuest, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsed = DeleteTaskParams.safeParse({ id: Number(req.params.id) });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input" });
     return;
   }
-  await db.delete(tasksTable).where(eq(tasksTable.id, parsed.data.id));
+  await db.delete(tasksTable).where(and(eq(tasksTable.id, parsed.data.id), eq(tasksTable.userId, userId)));
   res.status(204).end();
 });
 
-router.patch("/tasks/:id/complete", async (req, res) => {
+router.patch("/tasks/:id/complete", requireAuth, requireNotGuest, async (req, res) => {
+  const userId = req.currentUser!.id;
   const parsedParams = ToggleTaskCompleteParams.safeParse({ id: Number(req.params.id) });
   const parsedBody = ToggleTaskCompleteBody.safeParse(req.body);
   if (!parsedParams.success || !parsedBody.success) {
@@ -142,7 +153,7 @@ router.patch("/tasks/:id/complete", async (req, res) => {
   const [task] = await db
     .update(tasksTable)
     .set({ completed: parsedBody.data.completed })
-    .where(eq(tasksTable.id, parsedParams.data.id))
+    .where(and(eq(tasksTable.id, parsedParams.data.id), eq(tasksTable.userId, userId)))
     .returning();
 
   if (!task) {

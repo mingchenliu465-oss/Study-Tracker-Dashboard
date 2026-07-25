@@ -11,8 +11,13 @@ import {
   ClipboardList,
   TrendingUp,
   GitCompare,
+  LogOut,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/auth-context";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface LayoutProps {
   children: ReactNode;
@@ -20,6 +25,8 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
+  const isGuest = user?.role === "guest";
 
   const mainNav = [
     { href: "/", label: "首页", icon: Library },
@@ -71,6 +78,14 @@ export function Layout({ children }: LayoutProps) {
           </span>
         </div>
 
+        {/* Guest banner */}
+        {isGuest && (
+          <div className="mx-3 mb-2 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 flex items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <span className="text-xs text-amber-700 font-medium">Demo 体验模式（只读）</span>
+          </div>
+        )}
+
         {/* Main nav */}
         <nav className="flex-1 px-3 pb-2 md:py-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible no-scrollbar">
           {mainNav.map(item => <NavLink key={item.href} {...item} />)}
@@ -84,7 +99,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
 
         {/* Secondary nav — desktop */}
-        <div className="hidden md:block px-3 pb-4 space-y-1">
+        <div className="hidden md:block px-3 space-y-1">
           <div className="border-t border-sidebar-border my-3" />
           {secondaryNav.map(item => <NavLink key={item.href} {...item} />)}
         </div>
@@ -93,6 +108,35 @@ export function Layout({ children }: LayoutProps) {
         <div className="md:hidden px-3 pb-3 flex gap-1 overflow-x-auto no-scrollbar">
           {gradesNav.map(item => <NavLink key={item.href} {...item} />)}
           {secondaryNav.map(item => <NavLink key={item.href} {...item} />)}
+        </div>
+
+        {/* User info + logout — desktop only */}
+        <div className="hidden md:flex flex-col px-3 pb-4">
+          <div className="border-t border-sidebar-border my-3" />
+          <div className="flex items-center gap-2 px-2 mb-2">
+            <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-primary">
+                {user?.username?.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-sidebar-foreground truncate">{user?.username}</p>
+              {isGuest ? (
+                <Badge variant="secondary" className="text-[10px] h-4 px-1.5 mt-0.5">Demo</Badge>
+              ) : (
+                <p className="text-[10px] text-sidebar-foreground/40 capitalize">{user?.role}</p>
+              )}
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start gap-2 text-sidebar-foreground/60 hover:text-sidebar-foreground h-8 px-2"
+            onClick={logout}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            退出登录
+          </Button>
         </div>
       </aside>
 

@@ -1,30 +1,33 @@
 import { Router } from "express";
 import { db, studySessionsTable, tasksTable, subjectsTable } from "@workspace/db";
-import { eq, sql, and, gte, lte, count, sum } from "drizzle-orm";
+import { eq, sql, and, gte, count } from "drizzle-orm";
+import { requireAuth } from "../middlewares/auth";
 
 const router = Router();
 
-router.get("/stats/overview", async (req, res) => {
+router.get("/stats/overview", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
+
   const [sessionStats] = await db
     .select({
       totalMinutes: sql<number>`coalesce(sum(${studySessionsTable.durationMinutes}), 0)`,
       totalSessions: count(studySessionsTable.id),
     })
-    .from(studySessionsTable);
+    .from(studySessionsTable)
+    .where(eq(studySessionsTable.userId, userId));
 
   const [taskStats] = await db
     .select({
       totalCompleted: sql<number>`coalesce(sum(case when ${tasksTable.completed} then 1 else 0 end), 0)`,
       totalPending: sql<number>`coalesce(sum(case when not ${tasksTable.completed} then 1 else 0 end), 0)`,
     })
-    .from(tasksTable);
+    .from(tasksTable)
+    .where(eq(tasksTable.userId, userId));
 
-  // Calculate current streak: consecutive days (back from today) with at least 1 session
   const streakRows = await db
-    .select({
-      date: sql<string>`date(${studySessionsTable.startedAt})`,
-    })
+    .select({ date: sql<string>`date(${studySessionsTable.startedAt})` })
     .from(studySessionsTable)
+    .where(eq(studySessionsTable.userId, userId))
     .groupBy(sql`date(${studySessionsTable.startedAt})`)
     .orderBy(sql`date(${studySessionsTable.startedAt}) desc`);
 
@@ -36,11 +39,8 @@ router.get("/stats/overview", async (req, res) => {
     rowDate.setHours(0, 0, 0, 0);
     const expected = new Date(today);
     expected.setDate(today.getDate() - i);
-    if (rowDate.getTime() === expected.getTime()) {
-      streak++;
-    } else {
-      break;
-    }
+    if (rowDate.getTime() === expected.getTime()) streak++;
+    else break;
   }
 
   res.json({
@@ -52,7 +52,9 @@ router.get("/stats/overview", async (req, res) => {
   });
 });
 
-router.get("/stats/subjects", async (req, res) => {
+router.get("/stats/subjects", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
+
   const sessionStats = await db
     .select({
       subjectId: studySessionsTable.subjectId,
@@ -60,7 +62,7 @@ router.get("/stats/subjects", async (req, res) => {
       sessionCount: count(studySessionsTable.id),
     })
     .from(studySessionsTable)
-    .where(sql`${studySessionsTable.subjectId} is not null`)
+    .where(and(eq(studySessionsTable.userId, userId), sql`${studySessionsTable.subjectId} is not null`))
     .groupBy(studySessionsTable.subjectId);
 
   const taskStats = await db
@@ -69,10 +71,10 @@ router.get("/stats/subjects", async (req, res) => {
       tasksCompleted: sql<number>`coalesce(sum(case when ${tasksTable.completed} then 1 else 0 end), 0)`,
     })
     .from(tasksTable)
-    .where(sql`${tasksTable.subjectId} is not null`)
+    .where(and(eq(tasksTable.userId, userId), sql`${tasksTable.subjectId} is not null`))
     .groupBy(tasksTable.subjectId);
 
-  const subjects = await db.select().from(subjectsTable);
+  const subjects = await db.select().from(subjectsTable).where(eq(subjectsTable.userId, userId));
 
   const result = subjects.map(subject => {
     const sess = sessionStats.find(s => s.subjectId === subject.id);
@@ -90,7 +92,9 @@ router.get("/stats/subjects", async (req, res) => {
   res.json(result);
 });
 
-router.get("/stats/daily", async (req, res) => {
+router.get("/stats/daily", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
+
   const rows = await db
     .select({
       date: sql<string>`date(${studySessionsTable.startedAt})`,
@@ -99,29 +103,28 @@ router.get("/stats/daily", async (req, res) => {
     })
     .from(studySessionsTable)
     .where(
-      gte(studySessionsTable.startedAt, sql`now() - interval '7 days'`)
+      and(
+        eq(studySessionsTable.userId, userId),
+        gte(studySessionsTable.startedAt, sql`now() - interval '7 days'`)
+      )
     )
     .groupBy(sql`date(${studySessionsTable.startedAt})`)
     .orderBy(sql`date(${studySessionsTable.startedAt})`);
 
-  // Fill in missing days
   const result = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const dateStr = d.toISOString().split("T")[0];
     const row = rows.find(r => r.date === dateStr);
-    result.push({
-      date: dateStr,
-      totalMinutes: row ? Number(row.totalMinutes) : 0,
-      sessionCount: row ? Number(row.sessionCount) : 0,
-    });
+    result.push({ date: dateStr, totalMinutes: row ? Number(row.totalMinutes) : 0, sessionCount: row ? Number(row.sessionCount) : 0 });
   }
 
   res.json(result);
 });
 
-router.get("/stats/today", async (req, res) => {
+router.get("/stats/today", requireAuth, async (req, res) => {
+  const userId = req.currentUser!.id;
   const todayStr = new Date().toISOString().split("T")[0];
 
   const [taskStats] = await db
@@ -130,7 +133,7 @@ router.get("/stats/today", async (req, res) => {
       tasksCompleted: sql<number>`coalesce(sum(case when ${tasksTable.completed} then 1 else 0 end), 0)`,
     })
     .from(tasksTable)
-    .where(eq(tasksTable.date, todayStr));
+    .where(and(eq(tasksTable.userId, userId), eq(tasksTable.date, todayStr)));
 
   const [sessionStats] = await db
     .select({
@@ -138,9 +141,7 @@ router.get("/stats/today", async (req, res) => {
       sessionsToday: count(studySessionsTable.id),
     })
     .from(studySessionsTable)
-    .where(
-      sql`date(${studySessionsTable.startedAt}) = ${todayStr}`
-    );
+    .where(and(eq(studySessionsTable.userId, userId), sql`date(${studySessionsTable.startedAt}) = ${todayStr}`));
 
   res.json({
     tasksTotal: Number(taskStats?.tasksTotal ?? 0),
