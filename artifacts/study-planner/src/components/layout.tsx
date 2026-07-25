@@ -48,7 +48,7 @@ export function Layout({ children }: LayoutProps) {
   ];
 
   function NavLink({ href, label, icon: Icon }: { href: string; label: string; icon: React.ElementType }) {
-    const isActive = location === href || (href !== "/" && location.startsWith(href));
+    const isActive = location === href || (href !== "/" && location.startsWith(href + "/"));
     return (
       <Link
         href={href}
