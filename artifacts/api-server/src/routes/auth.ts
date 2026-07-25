@@ -149,6 +149,58 @@ router.post("/login", async (req: Request, res: Response) => {
   res.json({ id: user.id, username: user.username, role: user.role });
 });
 
+// ── POST /api/auth/register ───────────────────────────────────────────────────
+router.post("/register", async (req: Request, res: Response) => {
+  const { username, password } = req.body as { username?: string; password?: string };
+
+  if (!username || !password) {
+    res.status(400).json({ error: "用户名和密码不能为空" });
+    return;
+  }
+
+  const trimmed = username.trim().toLowerCase();
+
+  // Reserved usernames
+  if (trimmed === "guest" || trimmed === "owner") {
+    res.status(400).json({ error: "该用户名不可用，请换一个" });
+    return;
+  }
+
+  if (trimmed.length < 2 || trimmed.length > 32) {
+    res.status(400).json({ error: "用户名长度需在 2-32 个字符之间" });
+    return;
+  }
+
+  if (password.length < 6) {
+    res.status(400).json({ error: "密码至少需要 6 个字符" });
+    return;
+  }
+
+  // Check uniqueness
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.username, trimmed));
+  if (existing) {
+    res.status(409).json({ error: "用户名已被使用，请换一个" });
+    return;
+  }
+
+  const hash = await bcrypt.hash(password, 10);
+  const [newUser] = await db.insert(usersTable).values({
+    username: trimmed,
+    passwordHash: hash,
+    role: "user",
+  }).returning();
+
+  // Auto-login after registration
+  res.cookie("uid", String(newUser.id), {
+    signed: true,
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+
+  res.status(201).json({ id: newUser.id, username: newUser.username, role: newUser.role });
+});
+
 // ── POST /api/auth/logout ──────────────────────────────────────────────────────
 router.post("/logout", (_req: Request, res: Response) => {
   res.clearCookie("uid");

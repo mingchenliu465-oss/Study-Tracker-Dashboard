@@ -23,6 +23,8 @@ export const authClient = {
   me: () => req<AuthUser>("/me"),
   login: (username: string, password: string) =>
     req<AuthUser>("/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+  register: (username: string, password: string) =>
+    req<AuthUser>("/register", { method: "POST", body: JSON.stringify({ username, password }) }),
   loginAsGuest: () =>
     req<AuthUser>("/login", { method: "POST", body: JSON.stringify({ username: "guest", password: "demo" }) }),
   logout: () => req<{ ok: boolean }>("/logout", { method: "POST" }),

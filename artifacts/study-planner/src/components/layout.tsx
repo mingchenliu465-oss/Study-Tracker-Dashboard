@@ -13,6 +13,7 @@ import {
   GitCompare,
   LogOut,
   Sparkles,
+  LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-context";
@@ -82,7 +83,13 @@ export function Layout({ children }: LayoutProps) {
         {isGuest && (
           <div className="mx-3 mb-2 px-3 py-2 rounded-md bg-amber-50 border border-amber-200 flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-            <span className="text-xs text-amber-700 font-medium">Demo 体验模式（只读）</span>
+            <span className="text-xs text-amber-700 font-medium flex-1">Demo 体验模式（只读）</span>
+            <button
+              onClick={logout}
+              className="text-xs text-amber-600 hover:text-amber-800 underline underline-offset-2 shrink-0 font-medium"
+            >
+              退出
+            </button>
           </div>
         )}
 
@@ -105,9 +112,22 @@ export function Layout({ children }: LayoutProps) {
         </div>
 
         {/* Grades + Secondary nav — mobile */}
-        <div className="md:hidden px-3 pb-3 flex gap-1 overflow-x-auto no-scrollbar">
+        <div className="md:hidden px-3 pb-1 flex gap-1 overflow-x-auto no-scrollbar">
           {gradesNav.map(item => <NavLink key={item.href} {...item} />)}
           {secondaryNav.map(item => <NavLink key={item.href} {...item} />)}
+        </div>
+
+        {/* Mobile logout */}
+        <div className="md:hidden px-3 pb-3 pt-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start gap-2 text-sidebar-foreground/60 hover:text-sidebar-foreground h-8 px-2"
+            onClick={logout}
+          >
+            {isGuest ? <LogIn className="h-3.5 w-3.5" /> : <LogOut className="h-3.5 w-3.5" />}
+            {isGuest ? "退出 Demo / 登录账号" : "退出登录"}
+          </Button>
         </div>
 
         {/* User info + logout — desktop only */}
