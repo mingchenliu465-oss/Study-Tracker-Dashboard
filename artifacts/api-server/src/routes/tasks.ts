@@ -115,6 +115,12 @@ router.patch("/tasks/:id", requireAuth, requireNotGuest, async (req, res) => {
   if (body.priority !== undefined) updates.priority = body.priority;
   if ("subjectId" in body) updates.subjectId = body.subjectId;
 
+  // Guard: nothing to update
+  if (Object.keys(updates).length === 0) {
+    res.status(400).json({ error: "No fields to update" });
+    return;
+  }
+
   const [task] = await db.update(tasksTable).set(updates)
     .where(and(eq(tasksTable.id, parsedParams.data.id), eq(tasksTable.userId, userId)))
     .returning();

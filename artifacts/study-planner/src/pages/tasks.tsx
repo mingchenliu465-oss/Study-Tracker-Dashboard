@@ -453,7 +453,7 @@ function TaskRow({
   const pri = priorityInfo(task.priority ?? "medium");
   return (
     <div
-      className={`group flex items-center justify-between px-4 py-3 rounded-xl border bg-card hover-elevate transition-all duration-200 ${dimmed ? "opacity-60" : ""}`}
+      className={`relative group flex items-center justify-between px-4 py-3 rounded-xl border bg-card hover-elevate transition-all duration-200 ${dimmed ? "opacity-60" : ""}`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
       {/* Priority indicator strip */}

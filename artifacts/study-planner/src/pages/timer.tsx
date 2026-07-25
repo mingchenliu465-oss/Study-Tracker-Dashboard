@@ -125,7 +125,7 @@ export default function Timer() {
   }
 
   function handleSave() {
-    const elapsed = Math.round(DURATIONS.focus / 60);
+    const elapsed = Math.max(1, Math.round((DURATIONS.focus - secondsLeft) / 60));
     createSession.mutate({
       data: {
         subjectId: subjectId && subjectId !== "none" ? Number(subjectId) : undefined,

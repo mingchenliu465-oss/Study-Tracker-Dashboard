@@ -110,6 +110,16 @@ export default function GradesAnalysis() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {isLoading
               ? Array(6).fill(0).map((_, i) => <Skeleton key={i} className="h-36 w-full rounded-xl" />)
+              : !stats?.subjects || stats.subjects.length === 0
+              ? (
+                <div className="col-span-full py-14 flex flex-col items-center gap-3 text-center text-muted-foreground">
+                  <BookOpen className="h-10 w-10 opacity-20" />
+                  <div>
+                    <p className="font-medium">还没有考试数据</p>
+                    <p className="text-sm mt-1">在「考试记录」页面录入成绩后，这里会显示各科分析。</p>
+                  </div>
+                </div>
+              )
               : stats?.subjects.map(s => {
                   const pct = Math.round((s.latest / s.max_score) * 100);
                   const isWeak = analysis?.weak.some(w => w.subject === s.subject);
