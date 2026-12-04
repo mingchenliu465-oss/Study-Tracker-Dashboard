@@ -43,4 +43,31 @@ app.use("/api/auth", authRouter);
 app.use("/api", router);
 app.use("/grades-api", gradesRouter);
 
+// Serve the built frontend (study-planner) on the same origin in production.
+// The frontend calls relative /api URLs and auth relies on same-origin
+// cookies, so the API server also hosts the static site when its build
+// output is present (e.g. on Render). Locally the Vite dev server is used.
+import path from "node:path";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const frontendDist = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../study-planner/dist/public",
+);
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+  app.use((req, res, next) => {
+    if (
+      req.method === "GET" &&
+      !req.path.startsWith("/api") &&
+      !req.path.startsWith("/grades-api")
+    ) {
+      res.sendFile(path.join(frontendDist, "index.html"));
+    } else {
+      next();
+    }
+  });
+}
+
 export default app;
