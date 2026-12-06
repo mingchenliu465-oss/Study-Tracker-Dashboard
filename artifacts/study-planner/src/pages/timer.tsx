@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Play, Pause, RotateCcw, Check, Coffee, Brain } from "lucide-react";
 
@@ -32,13 +32,15 @@ import {
   getGetDailyStatsQueryKey,
 } from "@workspace/api-client-react";
 
-type Mode = "focus" | "short" | "long";
+import {
+  useTimer,
+  TIMER_DURATIONS,
+  type TimerMode,
+} from "@/context/timer-context";
 
-const DURATIONS: Record<Mode, number> = {
-  focus: 25 * 60,
-  short: 5 * 60,
-  long: 15 * 60,
-};
+type Mode = TimerMode;
+
+const DURATIONS = TIMER_DURATIONS;
 
 const MODE_LABELS: Record<Mode, string> = {
   focus: "专注",
@@ -54,18 +56,20 @@ function formatTime(seconds: number): string {
 
 export default function Timer() {
   const queryClient = useQueryClient();
+  const timer = useTimer();
 
-  const [mode, setMode] = useState<Mode>("focus");
-  const [secondsLeft, setSecondsLeft] = useState(DURATIONS.focus);
-  const [running, setRunning] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [sessionStart, setSessionStart] = useState<Date | null>(null);
+  const mode = timer.mode;
+  const secondsLeft = timer.secondsLeft;
+  const running = timer.status === "running";
+  const completed = timer.status === "done";
+  const sessionStart = timer.startedAt ? new Date(timer.startedAt) : null;
+  const pomodoroCount = timer.pomodoroCount;
+
   const [subjectId, setSubjectId] = useState<string>("none");
   const [notes, setNotes] = useState("");
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
-  const [pomodoroCount, setPomodoroCount] = useState(0);
-
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [pendingMode, setPendingMode] = useState<Mode | null>(null);
+  const handledDoneRef = useRef<number | null>(null);
 
   const { data: subjects } = useListSubjects();
   const createSession = useCreateSession({
@@ -82,46 +86,44 @@ export default function Timer() {
     },
   });
 
-  const stop = useCallback(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = null;
-    setRunning(false);
-  }, []);
-
-  const handleFinish = useCallback(() => {
-    stop();
-    setCompleted(true);
-    if (mode === "focus") {
-      setPomodoroCount(c => c + 1);
+  // 专注到点后弹保存框；同一次完成只弹一次，切页面回来也不会重复弹
+  useEffect(() => {
+    if (
+      timer.status === "done" &&
+      timer.mode === "focus" &&
+      timer.doneAt &&
+      handledDoneRef.current !== timer.doneAt
+    ) {
+      handledDoneRef.current = timer.doneAt;
       setSaveDialogOpen(true);
     }
-  }, [stop, mode]);
+  }, [timer.status, timer.mode, timer.doneAt]);
 
-  useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(() => {
-        setSecondsLeft(prev => {
-          if (prev <= 1) { handleFinish(); return 0; }
-          return prev - 1;
-        });
-      }, 1000);
+  // 点模式按钮的入口：当前模式不响应；有进行中的计时时先弹确认，
+  // 避免误触短休息/长休息把正在跑的进度直接清零。
+  function requestSwitchMode(m: Mode) {
+    if (m === mode) return;
+    const inProgress =
+      !completed &&
+      (running || sessionStart !== null || secondsLeft !== DURATIONS[mode]);
+    if (inProgress) {
+      setPendingMode(m);
+      return;
     }
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running, handleFinish]);
+    timer.switchMode(m);
+  }
 
-  function switchMode(m: Mode) {
-    stop(); setMode(m); setSecondsLeft(DURATIONS[m]); setCompleted(false); setSessionStart(null);
+  function confirmSwitchMode() {
+    if (pendingMode) timer.switchMode(pendingMode);
+    setPendingMode(null);
   }
 
   function handleStart() {
-    if (!running) {
-      if (!sessionStart && mode === "focus") setSessionStart(new Date());
-      setCompleted(false); setRunning(true);
-    } else { stop(); }
+    timer.toggle();
   }
 
   function handleReset() {
-    stop(); setSecondsLeft(DURATIONS[mode]); setCompleted(false); setSessionStart(null);
+    timer.reset();
   }
 
   function handleSave() {
@@ -163,7 +165,7 @@ export default function Timer() {
           {(["focus", "short", "long"] as Mode[]).map(m => (
             <button
               key={m}
-              onClick={() => switchMode(m)}
+              onClick={() => requestSwitchMode(m)}
               className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${
                 mode === m ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
@@ -272,6 +274,22 @@ export default function Timer() {
           </div>
         )}
       </div>
+
+      {/* 切换模式确认弹窗 */}
+      <Dialog open={pendingMode !== null} onOpenChange={open => { if (!open) setPendingMode(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>要放弃这次计时吗？</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            当前{ MODE_LABELS[mode] }还没结束，切换到{pendingMode ? MODE_LABELS[pendingMode] : ""}会把这次的进度清零。
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setPendingMode(null)}>继续计时</Button>
+            <Button variant="destructive" onClick={confirmSwitchMode}>放弃并切换</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 保存记录弹窗 */}
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
