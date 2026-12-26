@@ -77,6 +77,7 @@ export default function GradesExams() {
 
   function openCreate() { setEditId(null); setForm(emptyForm()); setOpen(true); }
   function openEdit(e: Exam) {
+    if(e.locked){window.location.assign("/review/index.html");return}
     setEditId(e.id);
     setForm({
       name: e.name, date: e.date, exam_type: e.exam_type,
@@ -96,7 +97,7 @@ export default function GradesExams() {
       class_rank: form.class_rank ? Number(form.class_rank) : null,
       grade_rank: form.grade_rank ? Number(form.grade_rank) : null,
       notes: form.notes || null,
-      grades: SUBJECTS.map(s => ({ subject: s, score: Number(form.scores[s] || 0) })),
+      grades: SUBJECTS.filter(s=>form.scores[s]!=="").map(s => ({ subject: s, score: Number(form.scores[s] || 0) })),
     };
   }
 
@@ -137,7 +138,7 @@ export default function GradesExams() {
             )
             : exams?.map(exam => {
               const expanded = expandedId === exam.id;
-              const pct = Math.round((exam.total / TOTAL_MAX) * 100);
+              const pct = Math.round((exam.total / (exam.totalMax||1)) * 100);
               return (
                 <Card key={exam.id} className="shadow-sm hover-elevate">
                   <CardContent className="p-5">
@@ -163,7 +164,7 @@ export default function GradesExams() {
                         {/* 总分 + 进度条 */}
                         <div className="mt-3 flex items-center gap-3">
                           <span className="text-2xl font-serif font-light">{exam.total}</span>
-                          <span className="text-sm text-muted-foreground">/ {TOTAL_MAX}</span>
+                          <span className="text-sm text-muted-foreground">/ {exam.totalMax}</span>
                           <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
                             <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${pct}%` }} />
                           </div>
@@ -182,9 +183,9 @@ export default function GradesExams() {
                     {/* 展开各科成绩 */}
                     {expanded && (
                       <div className="mt-4 pt-4 border-t grid grid-cols-3 sm:grid-cols-6 gap-3">
-                        {SUBJECTS.map(s => {
+                        {Object.keys(exam.grades).map(s => {
                           const score = exam.grades[s] ?? 0;
-                          const sp = Math.round((score / MAX_SCORES[s]) * 100);
+                          const sp = Math.round((score / exam.maxima[s]) * 100);
                           return (
                             <div key={s} className="text-center">
                               <div className="text-xs text-muted-foreground mb-1">{s}</div>
@@ -244,7 +245,7 @@ export default function GradesExams() {
               <div className="flex justify-between items-center mb-2">
                 <Label>各科成绩</Label>
                 <span className="text-sm font-serif">
-                  总分 <span className="text-primary font-medium">{total}</span> / {TOTAL_MAX}
+                  总分 <span className="text-primary font-medium">{total}</span> / {SUBJECTS.reduce((a,s)=>a+(form.scores[s]!==""?MAX_SCORES[s]:0),0)}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -258,7 +259,7 @@ export default function GradesExams() {
                       type="number" min={0} max={MAX_SCORES[s]} step={0.5}
                       value={form.scores[s]}
                       onChange={e => setForm(f => ({ ...f, scores: { ...f.scores, [s]: e.target.value } }))}
-                      placeholder="0"
+                      placeholder="未录入"
                     />
                   </div>
                 ))}

@@ -30,7 +30,7 @@ export default function GradesAnalysis() {
   // Prepare chart data — each exam as a point for each subject
   const chartData = stats?.exams.map(e => ({
     name: e.name.replace("年", "").replace("考试", "").replace("月考", "月"),
-    ...Object.fromEntries(SUBJECTS.map(s => [s, e.grades[s] ?? null])),
+    ...Object.fromEntries((stats?.subjects.map(x=>x.subject)??[]).map(s => [s, e.grades[s] ?? null])),
   })) ?? [];
 
   // Rank trend data
@@ -68,7 +68,7 @@ export default function GradesAnalysis() {
                       contentStyle={{ borderRadius: "0.5rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", fontSize: "0.8rem" }}
                     />
                     <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                    {SUBJECTS.map(s => (
+                    {(stats?.subjects.map(x=>x.subject)??[]).map(s => (
                       <Line key={s} type="monotone" dataKey={s} stroke={SUBJECT_COLORS[s]} strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls />
                     ))}
                   </LineChart>

@@ -68,6 +68,7 @@ export default function Dashboard() {
   return (
     <Layout>
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <a href="/review/index.html" className="block rounded-lg bg-primary/10 p-4 text-primary">试卷复盘 · 导入成绩，查看本周优先复习项 →</a>
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-medium tracking-tight mb-1">{dateStr}</h1>

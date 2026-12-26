@@ -1,3 +1,5 @@
+**StudyOS 2.0 — [中文启动、迁移和测试说明](README-CN.md)**
+
 # StudyOS
 
 A focused study planner for high school students. Plan daily tasks, run distraction-free focus sessions, and see where your study time actually goes.

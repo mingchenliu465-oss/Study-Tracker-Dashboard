@@ -54,6 +54,7 @@ function AppRouter() {
       <Route path="/timer" component={Timer} />
       <Route path="/progress" component={Progress} />
       <Route path="/subjects" component={Subjects} />
+      <Route path="/review" component={()=> <iframe title="试卷复盘" className="w-full h-[100dvh] border-0" src="/review/index.html" />} />
       <Route path="/grades" component={GradesDashboard} />
       <Route path="/grades-exams" component={GradesExams} />
       <Route path="/grades-analysis" component={GradesAnalysis} />

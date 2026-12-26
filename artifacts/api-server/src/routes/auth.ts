@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { db, usersTable, tasksTable, subjectsTable, studySessionsTable, examsTable } from "@workspace/db";
@@ -10,7 +11,7 @@ const router = Router();
 // Creates owner + guest accounts and migrates all pre-existing data to owner.
 
 const OWNER_USERNAME = "owner";
-const OWNER_DEFAULT_PASSWORD = "studyos2024";
+const OWNER_DEFAULT_PASSWORD = process.env.INITIAL_OWNER_PASSWORD || randomUUID();
 const GUEST_USERNAME = "guest";
 const GUEST_PASSWORD = "demo";
 

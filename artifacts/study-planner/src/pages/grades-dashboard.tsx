@@ -46,7 +46,7 @@ export default function GradesDashboard() {
   const chartData = stats?.exams.map(e => ({
     name: e.name.replace("年", "").replace("考试", "").replace("月考", "月"),
     总分: e.total,
-    ...Object.fromEntries(SUBJECTS.map(s => [s, e.grades[s] ?? null])),
+    ...Object.fromEntries((stats?.subjects.map(x=>x.subject)??[]).map(s => [s, e.grades[s] ?? null])),
   })) ?? [];
 
   return (
@@ -75,7 +75,7 @@ export default function GradesDashboard() {
                   <div className="text-4xl font-serif font-light">
                     {ov?.latest_total ?? "—"}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">满分 {TOTAL_MAX} 分</p>
+                  <p className="text-xs text-muted-foreground mt-1">满分 {ov?.total_max} 分</p>
                 </>
               )}
             </CardContent>

@@ -49,7 +49,8 @@ export default function GradesCompare() {
   const examB = exams?.find(e => e.id === Number(idB)) ?? null;
 
   // Chart data — side by side bars per subject
-  const chartData = SUBJECTS.map(s => ({
+  const common=Object.keys(examA?.grades??{}).filter(s=>examB?.grades[s]!=null);
+  const chartData = common.map(s => ({
     subject: s,
     [examA?.name ?? "考试A"]: examA?.grades[s] ?? 0,
     [examB?.name ?? "考试B"]: examB?.grades[s] ?? 0,
@@ -136,7 +137,7 @@ export default function GradesCompare() {
                 <CardContent className="p-5">
                   <p className="text-xs text-muted-foreground mb-1 truncate">{examA.name}</p>
                   <div className="text-4xl font-serif font-light">{totalA}</div>
-                  <p className="text-xs text-muted-foreground mt-1">/ {TOTAL_MAX}</p>
+                  <p className="text-xs text-muted-foreground mt-1">/ {examA?.totalMax}</p>
                 </CardContent>
               </Card>
 
@@ -158,7 +159,7 @@ export default function GradesCompare() {
                 <CardContent className="p-5">
                   <p className="text-xs text-muted-foreground mb-1 truncate">{examB.name}</p>
                   <div className="text-4xl font-serif font-light">{totalB}</div>
-                  <p className="text-xs text-muted-foreground mt-1">/ {TOTAL_MAX}</p>
+                  <p className="text-xs text-muted-foreground mt-1">/ {examB?.totalMax}</p>
                 </CardContent>
               </Card>
             </div>
@@ -203,17 +204,17 @@ export default function GradesCompare() {
             {/* 逐科对比表格 */}
             <Card className="shadow-sm">
               <CardHeader>
-                <CardTitle className="text-base font-medium">逐科详细对比</CardTitle>
+                <CardTitle className="text-base font-medium">共同科目对比（分差为原始分）</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {SUBJECTS.map(s => {
+                  {common.map(s => {
                     const scoreA = examA.grades[s] ?? 0;
                     const scoreB = examB.grades[s] ?? 0;
                     const delta = Math.round((scoreB - scoreA) * 10) / 10;
                     const maxS = MAX_SCORES[s];
-                    const pctA = Math.round((scoreA / maxS) * 100);
-                    const pctB = Math.round((scoreB / maxS) * 100);
+                    const pctA = Math.round((scoreA / examA.maxima[s]) * 100);
+                    const pctB = Math.round((scoreB / examB.maxima[s]) * 100);
 
                     return (
                       <div key={s} className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-3 border-b last:border-0">
@@ -251,7 +252,7 @@ export default function GradesCompare() {
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pt-3">
                     <div className="text-right">
                       <div className="text-2xl font-serif font-medium">{totalA}</div>
-                      <div className="text-xs text-muted-foreground">/ {TOTAL_MAX}</div>
+                      <div className="text-xs text-muted-foreground">/ {examA?.totalMax}</div>
                     </div>
                     <div className="flex flex-col items-center gap-1 min-w-[72px]">
                       <span className="text-sm font-medium text-muted-foreground">总分</span>
@@ -259,7 +260,7 @@ export default function GradesCompare() {
                     </div>
                     <div className="text-left">
                       <div className="text-2xl font-serif font-medium">{totalB}</div>
-                      <div className="text-xs text-muted-foreground">/ {TOTAL_MAX}</div>
+                      <div className="text-xs text-muted-foreground">/ {examB?.totalMax}</div>
                     </div>
                   </div>
                 </div>

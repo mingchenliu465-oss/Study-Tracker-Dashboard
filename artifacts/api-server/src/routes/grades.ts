@@ -13,11 +13,15 @@ type GradeMap = Record<string, number>;
 
 function buildExamResponse(
   exam: typeof examsTable.$inferSelect,
-  gradeRows: { subject: string; score: number }[],
+  gradeRows: (typeof examGradesTable.$inferSelect)[],
 ) {
-  const grades: GradeMap = {};
+  const grades: GradeMap = Object.create(null);
+  const maxima:GradeMap=Object.create(null); let locked=false;
   let total = 0;
   for (const g of gradeRows) {
+    if(g.review) locked=true
+    if((g.review as any)?.mode==="absent") continue
+    maxima[g.subject]=g.maxScore??MAX_SCORES[g.subject]??0
     grades[g.subject] = g.score;
     total += g.score;
   }
@@ -29,7 +33,7 @@ function buildExamResponse(
     class_rank: exam.classRank ?? null,
     grade_rank: exam.gradeRank ?? null,
     notes: exam.notes ?? null,
-    grades,
+    grades,maxima,locked,totalMax:Object.values(maxima).reduce((a,b)=>a+b,0),
     total,
   };
 }
@@ -103,6 +107,10 @@ router.put("/exams/:id", requireAuth, requireNotGuest, async (req, res) => {
   const [existing] = await db.select().from(examsTable).where(and(eq(examsTable.id, id), eq(examsTable.userId, userId)));
   if (!existing) { res.status(404).json({ error: "Not found" }); return; }
 
+  if(Array.isArray(grades)){
+    const rows=await db.select().from(examGradesTable).where(eq(examGradesTable.examId,id))
+    if(rows.some(r=>r.review||r.maxScore&&r.maxScore!==MAX_SCORES[r.subject])){res.status(409).json({error:"请在试卷复盘中修改"});return}
+  }
   const updates: Partial<typeof examsTable.$inferInsert> = {};
   if (name !== undefined) updates.name = name;
   if (date !== undefined) updates.date = date;
@@ -150,14 +158,14 @@ router.get("/stats", requireAuth, async (req, res) => {
     }),
   );
 
-  const subjectStats = SUBJECTS.map((subj) => {
+  const subjectStats = [...new Set(examList.flatMap(e=>Object.keys(e.grades)))].map((subj) => {
     const scores = examList.map(e => e.grades[subj]).filter((s): s is number => s != null);
     if (!scores.length) return null;
     const latest = scores[scores.length - 1];
     const prev = scores.length >= 2 ? scores[scores.length - 2] : null;
     return {
       subject: subj,
-      max_score: MAX_SCORES[subj],
+      max_score: examList.filter(e=>e.grades[subj]!=null).at(-1)!.maxima[subj],
       scores,
       avg: Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10,
       max: Math.max(...scores),
@@ -182,7 +190,7 @@ router.get("/stats", requireAuth, async (req, res) => {
       latest_grade_rank: latest?.grade_rank ?? null,
       prev_total: prev?.total ?? null,
       progress: latest && prev ? Math.round((latest.total - prev.total) * 10) / 10 : 0,
-      total_max: TOTAL_MAX,
+      total_max: latest?.totalMax??0,
     },
   });
 });
@@ -210,14 +218,14 @@ router.get("/analysis", requireAuth, async (req, res) => {
   const improving: { subject: string; trend: number }[] = [];
   const declining: { subject: string; trend: number }[] = [];
 
-  for (const subj of SUBJECTS) {
+  for (const subj of new Set(examList.flatMap(e=>Object.keys(e.grades)))) {
     const scores = examList.map(e => e.grades[subj]).filter((s): s is number => s != null);
     if (scores.length < 2) continue;
-    const mx = MAX_SCORES[subj];
+    const samples=examList.filter(e=>e.grades[subj]!=null);const mx=samples.at(-1)!.maxima[subj];if(!mx)continue;
     const latest = scores[scores.length - 1];
     const prev = scores[scores.length - 2];
     const rate = latest / mx;
-    const trend = Math.round((latest - prev) * 10) / 10;
+    const trend = mx===samples.at(-2)!.maxima[subj]? Math.round((latest - prev) * 10) / 10:0;
 
     if (rate < 0.75) {
       weak.push({ subject: subj, score: latest, max: mx, rate: Math.round(rate * 100) });

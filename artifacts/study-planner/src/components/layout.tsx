@@ -38,6 +38,7 @@ export function Layout({ children }: LayoutProps) {
 
   const gradesNav = [
     { href: "/grades", label: "成绩总览", icon: GraduationCap },
+    { href: "/review", label: "试卷复盘", icon: ClipboardList },
     { href: "/grades-exams", label: "考试记录", icon: ClipboardList },
     { href: "/grades-analysis", label: "成绩分析", icon: TrendingUp },
     { href: "/grades-compare", label: "成绩对比", icon: GitCompare },

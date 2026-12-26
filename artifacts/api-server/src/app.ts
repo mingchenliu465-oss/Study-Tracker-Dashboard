@@ -1,3 +1,4 @@
+import reviewRouter from "./routes/review";
 import express, { type Express } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -29,7 +30,7 @@ app.use(
 );
 
 app.use(cors({ credentials: true }));
-app.use(express.json());
+app.use((req,res,next)=>req.path==="/grades-api/review/ai"?next():express.json({limit:"2mb"})(req,res,next));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
 
@@ -41,6 +42,7 @@ app.use("/api/auth", authRouter);
 
 // Protected app routes
 app.use("/api", router);
+app.use("/grades-api/review",reviewRouter);
 app.use("/grades-api", gradesRouter);
 
 // Serve the built frontend (study-planner) on the same origin in production.

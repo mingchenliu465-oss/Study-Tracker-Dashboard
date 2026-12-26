@@ -10,7 +10,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const SUBJECTS = ["语文", "数学", "英语", "物理", "化学", "生物"] as const;
-export type Subject = (typeof SUBJECTS)[number];
+export type Subject = string;
 
 export const MAX_SCORES: Record<Subject, number> = {
   语文: 150, 数学: 150, 英语: 150,
@@ -21,6 +21,7 @@ export const TOTAL_MAX = 750;
 export type GradeMap = Record<Subject, number>;
 
 export interface Exam {
+  maxima:GradeMap; totalMax:number; locked:boolean;
   id: number;
   name: string;
   date: string;
